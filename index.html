@@ -1,0 +1,141 @@
+<!DOCTYPE html><html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Divisor de Texto em Blocos</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font-family: sans-serif;
+      background: #121212;
+      color: #fff;
+      padding: 20px;
+      margin: 0;
+    }
+    h2 {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    textarea, input, button {
+      width: 100%;
+      padding: 10px;
+      font-size: 16px;
+      border-radius: 6px;
+      border: none;
+      margin-bottom: 10px;
+    }
+    textarea {
+      resize: vertical;
+      min-height: 100px;
+    }
+    input {
+      background: #222;
+      color: #fff;
+    }
+    button {
+      background: #ff5722;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .bloco {
+      background: #1e1e1e;
+      border: 1px solid #333;
+      border-radius: 6px;
+      padding: 15px;
+      margin-bottom: 15px;
+    }
+    .contador {
+      font-size: 13px;
+      color: #aaa;
+      margin-top: 5px;
+    }
+    .copiar-btn {
+      margin-top: 10px;
+      width: 100%;
+      background: #2196f3;
+    }
+    .ultimo {
+      border: 2px solid limegreen;
+    }
+  </style>
+</head>
+<body>
+  <h2>Divisor de Texto sem Cortar Frases</h2>  <textarea id="texto" placeholder="Cole aqui seu texto..."></textarea>  <input type="number" id="tamanho" placeholder="Qtd. de caracteres por bloco">
+  <button onclick="dividirTexto()">Dividir Texto</button>
+  <button onclick="limparTudo()">🗑️ Limpar Tudo</button>  <div id="blocos"></div>  <script>
+    let ultimoCopiado = "";
+
+    function dividirTexto() {
+      const texto = document.getElementById("texto").value.trim();
+      const tamanho = parseInt(document.getElementById("tamanho").value);
+      const blocosDiv = document.getElementById("blocos");
+      blocosDiv.innerHTML = "";
+
+      if (!texto || isNaN(tamanho) || tamanho <= 0) {
+        alert("Preencha um texto e um tamanho válido.");
+        return;
+      }
+
+      const frases = texto.match(/[^.!?]+[.!?]+[\"']?|.+$/g) || [];
+      let blocos = [], blocoAtual = "";
+
+      frases.forEach(frase => {
+        if ((blocoAtual + frase).length <= tamanho) {
+          blocoAtual += frase;
+        } else {
+          if (blocoAtual.trim()) blocos.push(blocoAtual.trim());
+          blocoAtual = frase;
+        }
+      });
+      if (blocoAtual.trim()) blocos.push(blocoAtual.trim());
+
+      blocos.forEach((bloco, i) => {
+        const id = `bloco-${i}`;
+        const div = document.createElement("div");
+        div.className = `bloco ${ultimoCopiado === id ? 'ultimo' : ''}`;
+        div.innerHTML = `
+          <strong>Bloco ${i + 1}</strong>
+          <div class="contador">${bloco.length} caracteres</div>
+          <textarea readonly id="${id}">${bloco}</textarea><button class="copiar-btn" onclick="copiar('${id}', this)">📋 Copiar ${ultimoCopiado === id ? '(Último copiado)' : ''}</button>
+    `;
+    blocosDiv.appendChild(div);
+  });
+
+  localStorage.setItem("textoSalvo", texto);
+  localStorage.setItem("tamanhoSalvo", tamanho);
+}
+
+function copiar(id, btn) {
+  const texto = document.getElementById(id);
+  texto.select();
+  document.execCommand("copy");
+
+  ultimoCopiado = id;
+  localStorage.setItem("ultimoCopiado", id);
+  dividirTexto();
+}
+
+function limparTudo() {
+  document.getElementById("texto").value = "";
+  document.getElementById("tamanho").value = "";
+  document.getElementById("blocos").innerHTML = "";
+  localStorage.clear();
+}
+
+window.onload = () => {
+  const t = localStorage.getItem("textoSalvo");
+  const tam = localStorage.getItem("tamanhoSalvo");
+  const ult = localStorage.getItem("ultimoCopiado");
+
+  if (t) document.getElementById("texto").value = t;
+  if (tam) document.getElementById("tamanho").value = tam;
+  if (ult) ultimoCopiado = ult;
+  if (t && tam) dividirTexto();
+}
+
+  </script>
+</body>
+</html>
